@@ -228,17 +228,9 @@ non-commercial use only; use a Pro plan if the app ever earns money.
 
 ## Current deployment
 
-- **Status:** NOT deployed yet; runs locally only (checked 2026-12-13).
-- **Recommended free stack:** Vercel Hobby (app) + TiDB Cloud Serverless (database, already created) + Cloudflare R2 (audio/cover uploads, 10 GB free). Hobby is non-commercial only.
-
-### Step-by-step (about 30 minutes)
-
-1. **Database schema.** From your machine, with `.env.local` pointing at the TiDB cluster: `npm install` then `npm run db:push`. Then create the admin: either set `SEED_ADMIN_PASSWORD` and run `npm run db:seed`, or just sign up on the live site with the `ADMIN_EMAIL` address (that account is granted admin automatically). Use a strong password, not a sample one.
-2. **Storage (R2).** Cloudflare dashboard -> R2 -> create bucket `singplay` -> enable the public `r2.dev` URL (or attach a custom domain) -> R2 -> Manage API tokens -> create a token with Object Read & Write. Note the account ID, access key ID, secret and public base URL. Add a CORS rule on the bucket allowing `PUT` and `GET` from your Vercel origin.
-3. **Push to GitHub** (already at github.com/AmanKabra1/singplay) and open [vercel.com/new](https://vercel.com/new) -> import the repo. Keep the Next.js preset; no overrides.
-4. **Environment variables** (Settings -> Environment Variables, Production **and** Preview): `NEXT_PUBLIC_APP_URL` (the Vercel URL, e.g. `https://singplay-xyz.vercel.app`), `AUTH_SECRET` (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), `DATABASE_URL`, `ADMIN_EMAIL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`. Optional: `JAMENDO_CLIENT_ID` (free key from devportal.jamendo.com for the catalog importer), `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY` / `EMAIL_FROM`.
-5. **Deploy**, then redeploy once after you know the final URL so `NEXT_PUBLIC_APP_URL` is correct.
-6. **Google sign-in (optional):** in Google Cloud Console add `<your-origin>/api/auth/google/callback` as an authorised redirect URI.
-7. **Smoke test:** open the site, sign up/log in, open Admin -> upload a song, play it, try Karaoke and the DJ booth. Check the Vercel function logs if email links are needed and Resend is not configured.
-
-Free-tier notes: Vercel Hobby has function time limits, so keep uploads direct-to-R2 (already how the app works). TiDB Serverless free tier has a monthly request-unit quota.
+- **Status:** deployed (2026-12-13) to Vercel (Hobby) at https://singplay.vercel.app, with TiDB Cloud Serverless as the database.
+- **How it was deployed:** `vercel link --project singplay`, production env vars added with `vercel env add`, then `vercel deploy --prod` from the CLI. The Vercel GitHub app is not installed on this repo, so pushes do **not** auto-deploy; redeploy with `vercel deploy --prod`.
+- **Production env vars set:** `NEXT_PUBLIC_APP_URL`, `AUTH_SECRET`, `DATABASE_URL`, `ADMIN_EMAIL`, `EMAIL_FROM`.
+- **Not configured yet:** Cloudflare R2 (admin uploads will not work on Vercel's read-only disk), Jamendo, Google OAuth, Resend (verification/reset emails only reach the function logs).
+- **Schema note:** the TiDB schema already exists. `npm run db:push` currently wants to add a unique index on `karaoke_progress` and asks to truncate that table, so skip it unless you accept that.
+- **To enable uploads:** create a Cloudflare R2 bucket and CORS rule, add the five `R2_*` variables in Vercel, and redeploy (see the Deploying section above).
